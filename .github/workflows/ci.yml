@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.11", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Unit tests
+        run: python -m unittest discover -s tests -t . -v
+      - name: CLI smoke test
+        run: |
+          jobgrid --version
+          workdir=$(mktemp -d)
+          trap 'rm -rf "$workdir"' EXIT
+          cd "$workdir"
+          jobgrid init jobs.db
+          jobgrid enqueue jobs.db '{"task":"smoke"}' --queue smoke > /dev/null
+          jobgrid list jobs.db > /dev/null
+          jobgrid stats jobs.db > /dev/null
+          jobgrid show jobs.db 1 > /dev/null
+          if jobgrid show jobs.db 999 > /dev/null; then
+            echo "expected missing job to exit 1" >&2
+            exit 1
+          else
+            test $? -eq 1
+          fi
+
+  docs:
+    name: readme and demo drift
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: python -m pip install -e .
+      - name: Demo files are reproducible
+        run: python tools/make_demo.py --check
+      - name: Check console output
+        run: python scripts/check_readme.py
+
+  lint:
+    name: lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install ruff
+        run: python -m pip install "ruff==0.17.7"
+      - name: Check
+        run: |
+          ruff check .
+          ruff format --check .
