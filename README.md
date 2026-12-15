@@ -1,5 +1,6 @@
 # jobgrid
 
+[![CI](https://github.com/davidpluharik-wq/jobgrid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/davidpluharik-wq/jobgrid/actions/workflows/ci.yml)
 Single-host SQLite-backed job queue with HTTP leasing, retries, heartbeats and a CLI worker.
 
 ## Purpose

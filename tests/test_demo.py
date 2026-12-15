@@ -305,10 +305,16 @@ class DocumentationTests(unittest.TestCase):
             ],
         )
 
-    def test_readme_has_no_ci_badge(self):
+    def test_readme_shows_ci_badge(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertNotIn("badge.svg", text)
-        self.assertNotIn("[![CI]", text)
+        badge = (
+            "[![CI](https://github.com/davidpluharik-wq/jobgrid/actions/workflows/ci.yml/"
+            "badge.svg?branch=main)]"
+            "(https://github.com/davidpluharik-wq/jobgrid/actions/workflows/ci.yml)"
+        )
+        lines = text.splitlines()
+        self.assertEqual(lines[0], "# jobgrid")
+        self.assertEqual(lines[2], badge)
 
     def test_changelog_is_current(self):
         text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
